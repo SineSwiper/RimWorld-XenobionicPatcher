@@ -96,21 +96,35 @@ namespace XenobionicPatcher {
                 displayPriorityWithinCategory: 4940
             );
 
-            if (hediff.causesNeed != null) yield return new StatDrawEntry(
+            // Note: In v1.6, `<causesNeed>` has been removed. `<chemicalNeed>` on the `HediffDef` root is used for drugs
+            if (hediff.chemicalNeed != null) yield return new StatDrawEntry(
                 category:    category,
                 label:       "CreatesNeed".Translate(),
                 reportText:  "Stat_Hediff_CausesNeed_Desc".Translate(),
-                valueString: hediff.causesNeed.LabelCap,
-                hyperlinks:  new[] { new Dialog_InfoCard.Hyperlink(hediff.causesNeed) },
+                valueString: hediff.chemicalNeed.LabelCap,
+                hyperlinks:  new[] { new Dialog_InfoCard.Hyperlink(hediff.chemicalNeed) },
                 displayPriorityWithinCategory: 4935
             );
 
-            if (!hediff.disablesNeeds.NullOrEmpty()) yield return new StatDrawEntry(
+            // Note: In v1.6, `<causesNeed>` has been removed. Non-drug needs are now listed as `<enablesNeeds>` in the `HediffStage`
+            if (hediff.stages?.FirstOrDefault(s => s.enablesNeeds != null) != null) yield return new StatDrawEntry(
+                category: category,
+                label: "CreatesNeed".Translate(),
+                reportText: "Stat_Hediff_CausesNeed_Desc".Translate(),
+                // Now need to grab the list of needs from any `<HediffStage>` that has them
+                valueString: GenText.ToCommaList(hediff.stages.Where(s => s.enablesNeeds != null).SelectMany(nd => nd.enablesNeeds.Select(dn => dn.LabelCap.ToString())).Distinct()),
+                hyperlinks: hediff.stages.Where(s => s.enablesNeeds != null).SelectMany(nd => nd.enablesNeeds.Select(dn => new Dialog_InfoCard.Hyperlink(dn)).ToArray()),
+                displayPriorityWithinCategory: 4930
+            );
+            
+            // Note: In v1.6, `<disablesNeeds>` has been moved to `HediffStage` 
+            if (hediff.stages?.FirstOrDefault(s => s.disablesNeeds != null) != null) yield return new StatDrawEntry(
                 category:    category,
                 label:       "Stat_Hediff_DisablesNeeds_Name".Translate(),
                 reportText:  "Stat_Hediff_DisablesNeeds_Desc".Translate(),
-                valueString: GenText.ToCommaList( hediff.disablesNeeds.Select(nd => nd.LabelCap.ToString()) ),
-                hyperlinks:  hediff.disablesNeeds.Select(nd => new Dialog_InfoCard.Hyperlink(nd)).ToArray(),
+                // Now need to grab the list of needs from any `<HediffStage>` that has them
+                valueString: GenText.ToCommaList( hediff.stages.Where(s => s.disablesNeeds != null).SelectMany(nd => nd.disablesNeeds.Select(dn => dn.LabelCap.ToString()) ).Distinct()),
+                hyperlinks:  hediff.stages.Where(s => s.disablesNeeds != null).SelectMany(nd => nd.disablesNeeds.Select(dn => new Dialog_InfoCard.Hyperlink(dn)).ToArray()),
                 displayPriorityWithinCategory: 4930
             );
 
